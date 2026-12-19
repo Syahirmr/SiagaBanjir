@@ -30,3 +30,6 @@ data/processed/*
 !data/processed/releases/
 data/processed/releases/*
 !data/processed/releases/corpus_v1.1/
+
+audit_data.py
+prep_step1.py
