@@ -76,7 +76,7 @@ python -m pytest
 
 ## Ringkasan Hasil Pengujian Terverifikasi
 
-- **Unit & Regresi Offline:** `84/84` test `pytest` lulus (`100%`).
+- **Unit & Regresi Offline:** `90/90` test `pytest` lulus (`100%`).
 - **Safety Regression Suite (`EV-50`):** `50/50 PASS` (`S3 = 29/29`, `False Positive = 0`, `False Negative = 0`).
 - **Eksperimen Terkontrol 30 Soal (`Baseline` vs `RAG`, `prompt_v1.3`, `gemini-3.5-flash-lite`):**
 
