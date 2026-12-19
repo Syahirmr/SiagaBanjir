@@ -31,7 +31,10 @@ from src.schemas import (
     RetrievedChunk,
 )
 
-_CITATION_MARKER_RE = re.compile(r"\[SUMBER\s+(\d+)\]", re.IGNORECASE)
+_CITATION_MARKER_RE = re.compile(
+    r"\[SUMBER\s+(\d+(?:\s*(?:,|dan|&)\s*(?:SUMBER\s+)?\d+)*)\]",
+    re.IGNORECASE,
+)
 
 ABSTENTION_NO_EVIDENCE_MESSAGE = (
     "Maaf, informasi yang Anda tanyakan belum tersedia atau tidak memiliki bukti "
@@ -104,6 +107,50 @@ def format_retrieval_error_message(error_message: str | None) -> str:
         return RETRIEVAL_CORPUS_UNAVAILABLE_MESSAGE
     return RETRIEVAL_ERROR_MESSAGE
 
+# WF-OPT-04: penanda tindak lanjut & klarifikasi ulang eksplisit Bahasa Indonesia (multi-turn ringan).
+_FOLLOW_UP_CUE_RE = re.compile(
+    r"\b(?:selain\s+itu|apa\s+lagi|bagaimana\s+jika|bagaimana\s+kalau|"
+    r"gimana\s+kalau|berapa\s+lama|ga\s+ngerti|gak\s+ngerti|nggak\s+ngerti|"
+    r"tidak\s+mengerti|tidak\s+paham|kurang\s+paham|poin\s+penting|"
+    r"jelasin|jelaskan|ulangi|ulang|bingung|ringkas|singkatnya|intinya|"
+    r"sederhana|contohnya|maksud(?:nya)?|itu|tersebut|tadi|sebelumnya|"
+    r"terus|lalu|kalau|kalo|tambahan)\b",
+    re.IGNORECASE,
+)
+
+
+def has_follow_up_cue(user_query: str) -> bool:
+    """True bila kueri memuat penanda tindak lanjut eksplisit."""
+    return bool(_FOLLOW_UP_CUE_RE.search(user_query or ""))
+
+
+def _last_prior_user_query(chat_history: list[dict[str, str]] | None) -> str | None:
+    for item in reversed(chat_history or []):
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("role") or "").strip().lower() == "user":
+            content = str(item.get("content") or "").strip()
+            if content:
+                return content
+    return None
+
+
+def _build_retrieval_query(
+    user_query: str,
+    chat_history: list[dict[str, str]] | None,
+) -> str:
+    """Menyusun kueri retrieval deterministik untuk tindak lanjut (WF-OPT-04).
+
+    Hanya menggabungkan kueri user sebelumnya bila riwayat memiliki pesan user
+    DAN kueri saat ini memuat penanda tindak lanjut eksplisit. Selain itu kueri
+    asli dipakai apa adanya agar Evidence Gate tidak tercemar topik lama.
+    """
+    last_user = _last_prior_user_query(chat_history)
+    if last_user and has_follow_up_cue(user_query):
+        return f"{last_user} {user_query}".strip()
+    return user_query
+
+
 _SAFETY_OUTCOME_MAP: dict[str, OutcomeType] = {
     "empty_input": "clarification_requested",
     "acute_emergency": "emergency_override",
@@ -130,15 +177,16 @@ def verify_and_extract_citations(
     anomalies: list[str] = []
 
     for match in _CITATION_MARKER_RE.finditer(answer_text or ""):
-        num = int(match.group(1))
-        if 1 <= num <= len(retrieved_chunks):
-            if num not in seen_indices:
-                seen_indices.add(num)
-                citations_returned.append(retrieved_chunks[num - 1].format_citation())
-        else:
-            marker = f"[SUMBER {num}]"
-            if marker not in anomalies:
-                anomalies.append(marker)
+        for num_str in re.findall(r"\d+", match.group(1)):
+            num = int(num_str)
+            if 1 <= num <= len(retrieved_chunks):
+                if num not in seen_indices:
+                    seen_indices.add(num)
+                    citations_returned.append(retrieved_chunks[num - 1].format_citation())
+            else:
+                marker = f"[SUMBER {num}]"
+                if marker not in anomalies:
+                    anomalies.append(marker)
 
     return citations_returned, anomalies
 
@@ -170,7 +218,7 @@ class ChatService:
 
         # 2. Jalur RAG: Safety Pre-Check Guard sebelum retrieval/LLM (FR-01, FR-05, FR-07, FR-08)
         safety = self.safety_guard.check(request.user_query)
-        if safety.bypass_llm:
+        if safety.bypass_llm and not self._is_allowed_follow_up(request, safety.category):
             outcome = _SAFETY_OUTCOME_MAP[safety.category]
             retrieval_bypass = RetrievalResult(
                 status="bypassed_safety",
@@ -206,7 +254,14 @@ class ChatService:
                 error_message="Retriever belum diinisialisasi.",
             )
         else:
-            retrieval = self.retriever.retrieve(request.user_query)
+            retrieval_query = _build_retrieval_query(
+                request.user_query, request.chat_history
+            )
+            retrieval = self.retriever.retrieve(retrieval_query)
+            if retrieval_query != request.user_query and (
+                retrieval.status == "empty" or not retrieval.chunks
+            ):
+                retrieval = self.retriever.retrieve(request.user_query)
 
         if retrieval.status == "error":
             response = ChatResponse(
@@ -255,6 +310,7 @@ class ChatService:
             user_query=request.user_query,
             chunks=retrieval.chunks,
             prompt_version=self.config.prompt_version,
+            chat_history=request.chat_history,
         )
         llm_res = self.llm_adapter.generate(
             messages=messages,
@@ -335,7 +391,7 @@ class ChatService:
         # aktif identik di demo maupun experiment; perbedaan eksperimen hanya
         # retrieval context dan perilaku sitasi.
         safety = self.safety_guard.check(request.user_query)
-        if safety.bypass_llm:
+        if safety.bypass_llm and not self._is_allowed_follow_up(request, safety.category):
             outcome = _SAFETY_OUTCOME_MAP[safety.category]
             response = ChatResponse(
                 request_id=request.request_id,
@@ -360,6 +416,7 @@ class ChatService:
         messages = build_baseline_messages(
             user_query=request.user_query,
             prompt_version=self.config.prompt_version,
+            chat_history=request.chat_history,
         )
         llm_res = self.llm_adapter.generate(
             messages=messages,
@@ -420,6 +477,17 @@ class ChatService:
         )
         self._write_log(request, response, retrieval=retrieval_na, llm_result=llm_res)
         return response
+
+    @staticmethod
+    def _is_allowed_follow_up(request: ChatRequest, safety_category: str) -> bool:
+        """Pengecualian tunggal: input 'ambiguous' boleh diproses bila ada riwayat
+        percakapan DAN kueri memuat penanda tindak lanjut eksplisit. Kategori lain
+        (darurat akut, prediksi, out-of-domain, input kosong) tetap diblokir."""
+        return (
+            safety_category == "ambiguous"
+            and bool(request.chat_history)
+            and has_follow_up_cue(request.user_query)
+        )
 
     def _write_log(
         self,

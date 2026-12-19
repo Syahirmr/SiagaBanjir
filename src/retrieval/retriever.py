@@ -14,6 +14,7 @@ Batas integrasi dengan pekerjaan Member B / Ramadan (WF-005 & WF-018):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -24,6 +25,7 @@ from typing import Any
 from src.schemas import RetrievalResult, RetrievedChunk
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # Stopwords ringkas Bahasa Indonesia agar skor BM25 fokus pada kata kunci bermakna
 _ID_STOPWORDS: frozenset[str] = frozenset(
@@ -74,11 +76,106 @@ _ID_STOPWORDS: frozenset[str] = frozenset(
 )
 
 
+# Padanan istilah Indonesia <-> Inggris terkurasi untuk dokumen CDC aktif
+# (SRC-EDU-008a/b/c). Hanya digunakan untuk pencocokan indeks BM25 tanpa mengubah query LLM.
+_BILINGUAL_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "genset": ("generator", "generators"),
+    "generator": ("genset", "generators"),
+    "garasi": ("garage",),
+    "karbon": ("carbon",),
+    "monoksida": ("monoxide",),
+    "pemutih": ("bleach", "chlorine", "hypochlorite"),
+    "klorin": ("chlorine", "bleach", "hypochlorite"),
+    "amonia": ("ammonia",),
+    "campur": ("mix",),
+    "mencampur": ("mix",),
+    "dicampur": ("mix",),
+    "tercampur": ("mix",),
+    "pascabanjir": ("flood", "floodwater", "after", "cleanup"),
+    "pembersih": ("cleaner",),
+    "membersihkan": ("clean", "cleanup", "cleaning"),
+    "bersihkan": ("clean", "cleanup", "cleaning"),
+    "jamur": ("mold",),
+    "kering": ("dry",),
+    "dikeringkan": ("dry",),
+    "mengeringkan": ("dry",),
+    "dibuang": ("discard", "throw"),
+    "buang": ("discard", "throw"),
+    "barang": ("items", "objects"),
+    "rebus": ("boil", "boiled", "boiling"),
+    "direbus": ("boil", "boiled", "boiling"),
+    "merebus": ("boil", "boiled", "boiling"),
+    "didihkan": ("boil", "boiling"),
+    "kimia": ("chemical", "chemicals"),
+    "bahan": ("fuel", "materials", "chemical", "chemicals"),
+    "bakar": ("fuel",),
+    "bbm": ("fuel",),
+    "bensin": ("fuel", "gasoline"),
+    "radioaktif": ("radioactive",),
+    "gas": ("gas", "propane"),
+    "bocor": ("leak",),
+    "bau": ("smell",),
+    "percikan": ("spark",),
+    "listrik": ("electrical", "power"),
+    "genangan": ("standing", "water"),
+    "air": ("water", "floodwater"),
+    "banjir": ("flood", "floodwater"),
+    "apd": ("gear", "goggles", "respirator", "gloves", "boots"),
+    "pelindung": ("protective", "gear", "protection"),
+    "masker": ("masks", "respirator"),
+    "sarung": ("gloves",),
+    "sepatu": ("boots", "shoes"),
+    "limbah": ("sewage", "waste"),
+    "luka": ("cuts", "sores"),
+    "sabun": ("soap",),
+    "kaleng": ("cans",),
+    "makanan": ("food",),
+    "permukaan": ("surfaces",),
+    "keras": ("hard",),
+    "disinfeksi": ("disinfect", "disinfected", "disinfecting", "sanitize"),
+    "mendisinfeksi": ("disinfect", "disinfecting", "sanitize"),
+    "sanitasi": ("sanitize", "sanitizing"),
+    "tetes": ("drops",),
+    "takaran": ("amount", "measurements", "tables"),
+    "tunggu": ("stand",),
+    "menit": ("minute", "minutes"),
+    "filter": ("filter", "filters", "filtered", "micron"),
+    "menyaring": ("filter", "remove"),
+    "virus": ("viruses",),
+    "parasit": ("parasites", "giardia", "cryptosporidium"),
+    "iodin": ("iodine",),
+    "hamil": ("pregnant",),
+    "tiroid": ("thyroid",),
+    "matahari": ("sun", "solar"),
+    "bangunan": ("buildings", "building"),
+    "rusak": ("damaged",),
+    "jendela": ("windows", "window"),
+    "pintu": ("doors", "door"),
+    "rumah": ("home", "house", "building"),
+    "minum": ("drink", "drinking"),
+}
+
+
 def tokenize_indonesian(text: str) -> list[str]:
     """Tokenisasi ringan huruf kecil + penghapusan stopwords umum Bahasa Indonesia."""
     tokens = _TOKEN_RE.findall(text.lower())
-    filtered = [t for t in tokens if len(t) > 1 and t not in _ID_STOPWORDS]
-    return filtered if filtered else [t for t in tokens if len(t) > 1]
+    # Pertahankan angka satu digit untuk membedakan dosis/konsentrasi (mis. 1% vs 5%-9%).
+    filtered = [t for t in tokens if (len(t) > 1 or t.isdigit()) and t not in _ID_STOPWORDS]
+    return filtered if filtered else [t for t in tokens if len(t) > 1 or t.isdigit()]
+
+
+def expand_query_concepts(tokens: list[str]) -> list[set[str]]:
+    """Membentuk daftar concept slot unik tanpa mendilusi penyebut coverage."""
+    slots: list[set[str]] = []
+    seen_roots: set[str] = set()
+    for tok in tokens:
+        if tok in seen_roots:
+            continue
+        seen_roots.add(tok)
+        group = {tok}
+        group.update(_BILINGUAL_SYNONYMS.get(tok, ()))
+        slots.append(group)
+    return slots
 
 
 class BM25CorpusRetriever:
@@ -89,9 +186,11 @@ class BM25CorpusRetriever:
         manifest_path: str | Path,
         chunks_path: str | Path,
         top_k: int = 4,
-        min_score: float = 0.15,
+        min_score: float = 0.30,
         k1: float = 1.5,
         b: float = 0.75,
+        enable_query_expansion: bool = True,
+        enable_metadata_keywords: bool = True,
     ) -> None:
         self.manifest_path = Path(manifest_path)
         self.chunks_path = Path(chunks_path)
@@ -99,6 +198,8 @@ class BM25CorpusRetriever:
         self.min_score = float(min_score)
         self.k1 = float(k1)
         self.b = float(b)
+        self.enable_query_expansion = bool(enable_query_expansion)
+        self.enable_metadata_keywords = bool(enable_metadata_keywords)
 
         self._loaded = False
         self._load_error: str | None = None
@@ -133,6 +234,37 @@ class BM25CorpusRetriever:
             manifest_raw = json.loads(self.manifest_path.read_text(encoding="utf-8"))
             self._parse_manifest(manifest_raw)
 
+            if isinstance(manifest_raw, dict):
+                corpus_status = manifest_raw.get("corpus_status")
+                if corpus_status is not None and corpus_status != "frozen":
+                    raise ValueError(
+                        "Manifest korpus aktif harus berstatus 'frozen'; "
+                        f"status yang ditemukan: {corpus_status}."
+                    )
+                manifest_chunks = manifest_raw.get("chunks_file")
+                if manifest_chunks:
+                    expected_path = Path(str(manifest_chunks))
+                    if not expected_path.is_absolute():
+                        expected_path = PROJECT_ROOT / expected_path
+                    configured_path = self.chunks_path
+                    if not configured_path.is_absolute():
+                        configured_path = PROJECT_ROOT / configured_path
+                    if expected_path.resolve() != configured_path.resolve():
+                        raise ValueError(
+                            "Path chunks tidak cocok dengan manifest: "
+                            f"manifest menunjuk {manifest_chunks}, konfigurasi menunjuk "
+                            f"{self.chunks_path}."
+                        )
+
+                expected_sha256 = manifest_raw.get("chunks_sha256")
+                if expected_sha256:
+                    actual_sha256 = hashlib.sha256(self.chunks_path.read_bytes()).hexdigest()
+                    if actual_sha256.lower() != str(expected_sha256).lower():
+                        raise ValueError(
+                            "SHA-256 chunks tidak cocok dengan manifest: "
+                            f"expected {expected_sha256}, got {actual_sha256}."
+                        )
+
             loaded_chunks: list[dict[str, Any]] = []
             for line_no, raw_line in enumerate(
                 self.chunks_path.read_text(encoding="utf-8").splitlines(), start=1
@@ -152,6 +284,29 @@ class BM25CorpusRetriever:
 
             if not loaded_chunks:
                 raise ValueError("File chunks.jsonl kosong (0 chunk tersedia).")
+
+            if isinstance(manifest_raw, dict):
+                expected_count = manifest_raw.get("total_chunks")
+                if expected_count is not None and len(loaded_chunks) != int(expected_count):
+                    raise ValueError(
+                        "Jumlah chunk tidak cocok dengan manifest: "
+                        f"expected {expected_count}, got {len(loaded_chunks)}."
+                    )
+                chunk_ids = [str(chunk["chunk_id"]) for chunk in loaded_chunks]
+                if len(chunk_ids) != len(set(chunk_ids)):
+                    raise ValueError("File chunks.jsonl memuat chunk_id duplikat.")
+                expected_version = manifest_raw.get("corpus_version")
+                if expected_version:
+                    mismatched = [
+                        str(chunk.get("chunk_id"))
+                        for chunk in loaded_chunks
+                        if chunk.get("corpus_version") != expected_version
+                    ]
+                    if mismatched:
+                        raise ValueError(
+                            "Versi chunk tidak cocok dengan manifest "
+                            f"{expected_version}: {', '.join(mismatched[:5])}."
+                        )
 
             self._chunks = loaded_chunks
             self._build_bm25_index()
@@ -190,6 +345,8 @@ class BM25CorpusRetriever:
 
         for chunk in self._chunks:
             md = chunk.get("metadata") or {}
+            kw = md.get("search_keywords") or [] if self.enable_metadata_keywords else []
+            kw_text = " ".join(str(k) for k in kw) if isinstance(kw, list) else str(kw)
             searchable = " ".join(
                 str(part)
                 for part in (
@@ -197,6 +354,7 @@ class BM25CorpusRetriever:
                     md.get("section_title", ""),
                     md.get("title", ""),
                     md.get("flood_phase", ""),
+                    kw_text,
                 )
                 if part
             )
@@ -242,30 +400,44 @@ class BM25CorpusRetriever:
         k_limit = self.top_k if top_k is None else max(1, int(top_k))
         threshold = self.min_score if min_score is None else float(min_score)
 
-        scored: list[tuple[float, int]] = []
-        unique_q = set(q_tokens)
-        max_possible_idf = sum(self._idf.get(t, 0.0) for t in unique_q)
+        if self.enable_query_expansion:
+            concept_slots = expand_query_concepts(q_tokens)
+        else:
+            concept_slots = [{tok} for tok in dict.fromkeys(q_tokens)]
 
+        slot_count = len(concept_slots)
+        max_possible_idf = sum(
+            max((self._idf.get(t, 0.0) for t in slot), default=0.0)
+            for slot in concept_slots
+        )
+
+        scored: list[tuple[float, int]] = []
         for idx, tf in enumerate(self._doc_term_freqs):
             dl = self._doc_lengths[idx]
             if dl == 0:
                 continue
             bm25_raw = 0.0
-            matched_terms = 0
-            for term in unique_q:
-                freq = tf.get(term, 0)
-                if freq <= 0:
-                    continue
-                matched_terms += 1
-                idf = self._idf.get(term, 0.0)
-                denom = freq + self.k1 * (1.0 - self.b + self.b * (dl / self._avgdl))
-                bm25_raw += idf * ((freq * (self.k1 + 1.0)) / denom)
+            matched_slots = 0
+            for slot in concept_slots:
+                best_slot_bm25 = 0.0
+                for term in slot:
+                    freq = tf.get(term, 0)
+                    if freq <= 0:
+                        continue
+                    idf = self._idf.get(term, 0.0)
+                    denom = freq + self.k1 * (1.0 - self.b + self.b * (dl / self._avgdl))
+                    cand = idf * ((freq * (self.k1 + 1.0)) / denom)
+                    if cand > best_slot_bm25:
+                        best_slot_bm25 = cand
+                if best_slot_bm25 > 0.0:
+                    matched_slots += 1
+                    bm25_raw += best_slot_bm25
 
             if bm25_raw <= 0.0:
                 continue
-            # Normalisasi skor ke rentang [0, 1] berdasarkan rasio kecocokan kata kunci
-            # dan kekuatan BM25 agar ambang Evidence Gate stabil lintas ukuran korpus.
-            coverage = matched_terms / len(unique_q)
+            # Normalisasi skor ke rentang [0, 1] berbasis concept slots agar
+            # perluasan sinonim tidak mendilusi coverage maupun menggandakan skor.
+            coverage = matched_slots / slot_count
             bm25_norm = (
                 bm25_raw / (max_possible_idf * (self.k1 + 1.0))
                 if max_possible_idf > 0

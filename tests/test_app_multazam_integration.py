@@ -12,14 +12,18 @@ from typing import Any
 from app import (
     AIMessage,
     CORPUS_UNAVAILABLE_LABEL,
+    DEFAULT_PHASE,
     HumanMessage,
+    PHASE_STARTER_PROMPTS,
+    STARTER_PROMPTS,
     SystemMessage,
     corpus_status_label,
     extract_message_text,
+    parse_assistant_display,
     run_app,
 )
 from scripts.run_eval import run_batch
-from src.config import AppConfig
+from src.config import AppConfig, load_config
 from src.llm.client import LLMProviderAdapter
 from src.logging.eval_logger import StructuredJsonlLogger
 from src.pipeline.chat_service import ChatService
@@ -30,16 +34,31 @@ from src.schemas import ChatRequest
 class _FakeStreamlit:
     """Stub minimal API Streamlit yang dipakai starter Multazam & app.py."""
 
-    def __init__(self, mode: str = "rag", prompt: str | None = None) -> None:
+    def __init__(
+        self,
+        mode: str = "rag",
+        prompt: str | None = None,
+        click_button_label: str | None = None,
+        phase: str = DEFAULT_PHASE,
+    ) -> None:
         self.mode = mode
         self.prompt = prompt
+        self.click_button_label = click_button_label
+        self.phase = phase
         self.session_state: dict[str, Any] = {}
         self.titles: list[str] = []
         self.warnings: list[str] = []
         self.infos: list[str] = []
+        self.markdowns: list[str] = []
+        self.expanders: list[str] = []
+        self.popovers: list[str] = []
+        self.containers: list[str | None] = []
+        self.pills_options: list[list[str]] = []
+        self.buttons_rendered: list[str] = []
         self.chat_renders: list[tuple[str, str]] = []
         self._current_role: str | None = None
         self.stopped = False
+        self.rerun_count = 0
         self.sidebar = nullcontext()
 
     def set_page_config(self, **kwargs: Any) -> None:
@@ -52,7 +71,10 @@ class _FakeStreamlit:
         _ = text
 
     def caption(self, text: str) -> None:
-        _ = text
+        self.markdowns.append(text)
+
+    def divider(self) -> None:
+        pass
 
     def warning(self, text: str) -> None:
         self.warnings.append(text)
@@ -64,14 +86,48 @@ class _FakeStreamlit:
         _ = (label, options, index, kwargs)
         return self.mode
 
-    def button(self, label: str) -> bool:
-        _ = label
+    def segmented_control(self, label: str, options: list[str], **kwargs: Any) -> str:
+        _ = (label, options, kwargs)
+        return self.mode
+
+    def pills(self, label: str, options: list[str], **kwargs: Any) -> str:
+        _ = (label, kwargs)
+        self.pills_options.append(list(options))
+        return self.phase
+
+    def popover(self, label: str, **kwargs: Any):
+        _ = kwargs
+        self.popovers.append(label)
+        return nullcontext()
+
+    def container(self, key: str | None = None, **kwargs: Any):
+        _ = kwargs
+        self.containers.append(key)
+        return nullcontext()
+
+    def button(self, label: str, **kwargs: Any) -> bool:
+        _ = kwargs
+        self.buttons_rendered.append(label)
+        if self.click_button_label is not None and label == self.click_button_label:
+            self.click_button_label = None
+            return True
         return False
 
-    def rerun(self) -> None:
-        pass
+    def expander(self, label: str, expanded: bool = False):
+        _ = expanded
+        self.expanders.append(label)
+        return nullcontext()
 
-    def chat_message(self, name: str):
+    def columns(self, spec: Any, **kwargs: Any):
+        _ = kwargs
+        count = spec if isinstance(spec, int) else len(spec)
+        return [nullcontext() for _ in range(count)]
+
+    def rerun(self) -> None:
+        self.rerun_count += 1
+
+    def chat_message(self, name: str, **kwargs: Any):
+        _ = kwargs
         parent = self
 
         class _Ctx:
@@ -87,6 +143,7 @@ class _FakeStreamlit:
 
     def markdown(self, body: str = "", **kwargs: Any) -> None:
         _ = kwargs
+        self.markdowns.append(body)
         if self._current_role is not None:
             self.chat_renders.append((self._current_role, body))
 
@@ -118,8 +175,22 @@ class TestAppMultazamIntegration(unittest.TestCase):
             run_app(st_module=fake_st, config_override=cfg, service_override=svc)
 
             self.assertTrue(fake_st.stopped)
-            self.assertEqual(fake_st.titles, ["SiagaBanjir"])
-            self.assertEqual(len(fake_st.warnings), 1)
+            all_md = "\n".join(fake_st.markdowns)
+            self.assertIn("SiagaBanjir", all_md)
+            self.assertIn("112", all_md)
+            self.assertIn("Basarnas 115", all_md)
+            self.assertIn("BPBD", all_md)
+            self.assertNotIn("OD-02", all_md)
+            self.assertNotIn("🌊", all_md)
+            self.assertNotIn("Selamat datang", all_md)
+            self.assertEqual(fake_st.warnings, [])
+            self.assertIn(":material/tune: Mode & Info", fake_st.popovers)
+            self.assertIn(["Pra-banjir", "Saat banjir", "Pascabanjir"], fake_st.pills_options)
+            for btn_label, _ in PHASE_STARTER_PROMPTS[DEFAULT_PHASE]:
+                self.assertIn(btn_label, fake_st.buttons_rendered)
+            self.assertIn("top_bar", fake_st.containers)
+            self.assertIn("empty_hero", fake_st.containers)
+            self.assertIn("starter_grid", fake_st.containers)
             self.assertIsInstance(fake_st.session_state["chat_history"][0], SystemMessage)
 
     def test_app_baseline_mode_runs_without_corpus_using_multazam_history_pattern(self) -> None:
@@ -239,6 +310,79 @@ class TestAppMultazamIntegration(unittest.TestCase):
             row = json.loads(b_log.read_text(encoding="utf-8").splitlines()[0])
             self.assertFalse(row["allow_fallback"])
             self.assertEqual(row["prompt_version"], cfg.prompt_version)
+
+    def test_starter_prompt_clean_badges_citations_expander_and_cloud_secrets(self) -> None:
+        # 1. Verifikasi fallback st.secrets saat .env tidak ada (Streamlit Cloud)
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_env = Path(tmp) / "missing.env"
+            cloud_cfg = load_config(
+                env_file=missing_env,
+                environ={},
+                secrets={
+                    "GEMINI_API_KEY": "AIzaSyCloudSecretMock1234567890",
+                    "GROQ_API_KEY": "gsk_CloudSecretMock1234567890",
+                    "LLM_PROVIDER": "gemini",
+                },
+            )
+            self.assertTrue(cloud_cfg.has_gemini_key)
+            self.assertTrue(cloud_cfg.has_groq_key)
+            self.assertEqual(cloud_cfg.primary_provider, "gemini")
+            self.assertEqual(cloud_cfg.primary_model, "gemini-3.5-flash-lite")
+            self.assertEqual(cloud_cfg.fallback_model, "openai/gpt-oss-20b")
+
+        # 2. Verifikasi starter prompt klik -> rerun -> 1x eksekusi tanpa duplikasi + expander sitasi
+        manifest = Path("data/processed/releases/corpus_v1.1/corpus_manifest.json")
+        chunks = Path("data/processed/releases/corpus_v1.1/chunks.jsonl")
+        cfg = AppConfig(
+            primary_model="mock-rag-model",
+            fallback_model="mock-fallback-model",
+            corpus_manifest_path=manifest,
+            corpus_chunks_path=chunks,
+        )
+        ret = BM25CorpusRetriever(manifest, chunks, top_k=4, min_score=0.30)
+        calls = {"n": 0}
+
+        def _mock_transport(*args: Any) -> str:
+            calls["n"] += 1
+            return "Siapkan air minum dan makanan tahan lama untuk 3 hari [SUMBER 1]."
+
+        svc = ChatService(cfg, LLMProviderAdapter(cfg, transport=_mock_transport), retriever=ret)
+
+        # Pass 1: user klik starter prompt pertama fase Pra-banjir -> simpan pending_starter_prompt & rerun
+        first_btn_label, first_query = PHASE_STARTER_PROMPTS[DEFAULT_PHASE][0]
+        fake_st = _FakeStreamlit(mode="rag", prompt=None, click_button_label=first_btn_label)
+        run_app(st_module=fake_st, config_override=cfg, service_override=svc)
+        self.assertEqual(fake_st.rerun_count, 1)
+        self.assertEqual(fake_st.session_state.get("pending_starter_prompt"), first_query)
+        self.assertEqual(calls["n"], 0)
+
+        # Pass 2: rerun memproses starter prompt tepat 1x
+        fake_st.stopped = False
+        run_app(st_module=fake_st, config_override=cfg, service_override=svc)
+        self.assertEqual(calls["n"], 1)
+        self.assertNotIn("pending_starter_prompt", fake_st.session_state)
+        self.assertTrue(any("Rujukan Sumber Resmi (" in e for e in fake_st.expanders))
+
+        # Body tampilan bersih dari prefix mentah **[Mode RAG ...]** dan memuat tag monospace + sitasi inline `[1]`
+        assistant_renders = [body for role, body in fake_st.chat_renders if role == "assistant"]
+        self.assertTrue(any("RAG · KORPUS RESMI" in r for r in assistant_renders))
+        self.assertFalse(any("**[Mode RAG" in r for r in assistant_renders))
+        self.assertTrue(any("`[1]`" in r for r in assistant_renders))
+        self.assertFalse(any("[SUMBER 1]" in r for r in assistant_renders if "`[1]`" in r))
+        # Riwayat tersimpan tidak mengubah teks mentah `[SUMBER 1]`
+        self.assertIn("[SUMBER 1]", extract_message_text(fake_st.session_state["chat_history"][-1]))
+
+        # Pass 3: rerun lagi tidak boleh mengirim ulang starter prompt
+        run_app(st_module=fake_st, config_override=cfg, service_override=svc)
+        self.assertEqual(calls["n"], 1)
+
+        # 3. Verifikasi parse_assistant_display untuk Protokol Darurat
+        em_disp = parse_assistant_display(
+            "**[Mode RAG — Korpus Resmi]**\n\nSegera hubungi 112 atau Basarnas 115.",
+            {"mode": "rag", "outcome_type": "emergency_override", "citations": []},
+        )
+        self.assertEqual(em_disp["badge_label"], "PROTOKOL DARURAT")
+        self.assertNotIn("**[Mode RAG", em_disp["body"])
 
 
 if __name__ == "__main__":

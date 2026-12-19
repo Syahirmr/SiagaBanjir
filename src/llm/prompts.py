@@ -279,14 +279,47 @@ def format_context_block(chunks: list[RetrievedChunk]) -> str:
     return f"<retrieved_context>\n{joined}\n</retrieved_context>"
 
 
+DEFAULT_MAX_HISTORY_TURNS = 3
+MAX_HISTORY_CONTENT_CHARS = 600
+_ALLOWED_HISTORY_ROLES = ("user", "assistant")
+
+
+def normalize_chat_history(
+    chat_history: list[dict[str, str]] | None,
+    max_history_turns: int = DEFAULT_MAX_HISTORY_TURNS,
+    max_content_chars: int = MAX_HISTORY_CONTENT_CHARS,
+) -> list[dict[str, str]]:
+    """Menyaring riwayat (WF-OPT-04): hanya role user/assistant non-kosong,
+    maksimal `max_history_turns * 2` pesan terakhir, tiap konten dipotong
+    `max_content_chars` karakter untuk menjaga anggaran token."""
+    if not chat_history or max_history_turns <= 0:
+        return []
+    cleaned: list[dict[str, str]] = []
+    for item in chat_history:
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role") or "").strip().lower()
+        content = str(item.get("content") or "").strip()
+        if role not in _ALLOWED_HISTORY_ROLES or not content:
+            continue
+        if len(content) > max_content_chars:
+            content = content[:max_content_chars].rstrip() + " …"
+        cleaned.append({"role": role, "content": content})
+    return cleaned[-(max_history_turns * 2):]
+
+
 def build_baseline_messages(
     user_query: str,
     prompt_version: str = DEFAULT_PROMPT_VERSION,
+    chat_history: list[dict[str, str]] | None = None,
+    max_history_turns: int = DEFAULT_MAX_HISTORY_TURNS,
 ) -> list[dict[str, str]]:
     """Menyusun pesan untuk Kondisi A (Baseline LLM tanpa retrieval)."""
     base_instruction = get_base_system_instruction(prompt_version)
+    history = normalize_chat_history(chat_history, max_history_turns)
     return [
         {"role": "system", "content": base_instruction},
+        *history,
         {"role": "user", "content": user_query.strip()},
     ]
 
@@ -295,10 +328,17 @@ def build_rag_messages(
     user_query: str,
     chunks: list[RetrievedChunk],
     prompt_version: str = DEFAULT_PROMPT_VERSION,
+    chat_history: list[dict[str, str]] | None = None,
+    max_history_turns: int = DEFAULT_MAX_HISTORY_TURNS,
 ) -> list[dict[str, str]]:
-    """Menyusun pesan untuk Kondisi B / Demo (SiagaBanjir RAG terisolasi)."""
+    """Menyusun pesan untuk Kondisi B / Demo (SiagaBanjir RAG terisolasi).
+
+    Riwayat (bila ada) disisipkan di antara system message dan pesan user
+    terakhir; blok `<retrieved_context>` hanya ada pada pesan user terakhir.
+    """
     base_instruction = get_base_system_instruction(prompt_version)
     context_block = format_context_block(chunks)
+    history = normalize_chat_history(chat_history, max_history_turns)
     user_content = (
         f"{context_block}\n\n"
         f"Pertanyaan pengguna:\n{user_query.strip()}\n\n"
@@ -310,5 +350,6 @@ def build_rag_messages(
             "role": "system",
             "content": base_instruction + RAG_GROUNDING_ADDENDUM,
         },
+        *history,
         {"role": "user", "content": user_content},
     ]

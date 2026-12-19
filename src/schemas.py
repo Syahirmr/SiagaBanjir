@@ -60,6 +60,9 @@ class ChatRequest:
     run_context: RunContextType = "demo"
     allow_fallback: bool = True
     test_id: str | None = None
+    # WF-OPT-04: riwayat percakapan sebelumnya (opsional; kosong = single-turn).
+    # Format tiap item: {"role": "user" | "assistant", "content": "..."}.
+    chat_history: list[dict[str, str]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.mode not in ("rag", "baseline"):

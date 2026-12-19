@@ -11,10 +11,18 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Mapping
+from typing import Any, Mapping
 
 PLACEHOLDER_MODEL_PREFIX = "TBD_"
 PLACEHOLDER_KEY_MARKERS = ("your_", "replace_me", "changeme", "example")
+DEFAULT_CLOUD_PRIMARY_MODELS: dict[str, str] = {
+    "gemini": "gemini-3.5-flash-lite",
+    "groq": "openai/gpt-oss-20b",
+}
+DEFAULT_CLOUD_FALLBACK_MODELS: dict[str, str] = {
+    "groq": "openai/gpt-oss-20b",
+    "gemini": "gemini-3.5-flash-lite",
+}
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -104,10 +112,10 @@ class AppConfig:
     llm_max_tokens: int = 1400
     llm_timeout_sec: int = 30
     prompt_version: str = "prompt_v1.3"
-    corpus_manifest_path: Path = Path("data/processed/corpus_manifest.json")
-    corpus_chunks_path: Path = Path("data/processed/chunks.jsonl")
+    corpus_manifest_path: Path = Path("data/processed/releases/corpus_v1.1/corpus_manifest.json")
+    corpus_chunks_path: Path = Path("data/processed/releases/corpus_v1.1/chunks.jsonl")
     retrieval_top_k: int = 4
-    evidence_min_score: float = 0.15
+    evidence_min_score: float = 0.30
     log_dir: Path = Path("logs")
     gemini_api_key: str | None = field(default=None, repr=False)
     groq_api_key: str | None = field(default=None, repr=False)
@@ -201,13 +209,36 @@ def _parse_int(raw: str | None, default: int) -> int:
         return default
 
 
+def _read_streamlit_secrets() -> dict[str, str]:
+    """Membaca variabel top-level dari `st.secrets` secara aman (Streamlit Cloud)."""
+    try:
+        import streamlit as st
+
+        secrets_obj = getattr(st, "secrets", None)
+        if secrets_obj is None:
+            return {}
+        extracted: dict[str, str] = {}
+        for key in list(secrets_obj.keys()):
+            val = secrets_obj.get(key)
+            if isinstance(val, (str, int, float, bool)):
+                text = str(val).strip()
+                if text:
+                    extracted[str(key)] = text
+        return extracted
+    except Exception:
+        return {}
+
+
 def load_config(
     env_file: str | Path | None = ".env",
     environ: Mapping[str, str] | None = None,
+    secrets: Mapping[str, Any] | None = None,
 ) -> AppConfig:
-    """Memuat AppConfig dari environment dengan fallback file `.env` lokal.
+    """Memuat AppConfig dari environment, `.env` lokal, dan `st.secrets` (Streamlit Cloud).
 
-    Prioritas: variabel lingkungan proses > file `.env` > default aman.
+    Prioritas: variabel lingkungan proses > file `.env` lokal > `st.secrets` > default aman.
+    Saat `.env` tidak ada (mis. Streamlit Community Cloud), fallback ke `os.environ`
+    dan `st.secrets` berjalan tanpa error.
     """
     file_vals: dict[str, str] = {}
     resolved_env = resolve_env_path(env_file)
@@ -215,34 +246,77 @@ def load_config(
         file_vals = parse_env_file(resolved_env)
 
     env_source = os.environ if environ is None else environ
+    if secrets is not None:
+        secret_vals = {
+            str(k): str(v).strip()
+            for k, v in secrets.items()
+            if isinstance(v, (str, int, float, bool)) and str(v).strip()
+        }
+    elif environ is None:
+        secret_vals = _read_streamlit_secrets()
+    else:
+        secret_vals = {}
 
     def get(key: str, default: str | None = None) -> str | None:
-        if key in env_source and env_source[key].strip() != "":
-            return env_source[key].strip()
+        if key in env_source and str(env_source[key]).strip() != "":
+            return str(env_source[key]).strip()
         if key in file_vals and file_vals[key].strip() != "":
             return file_vals[key].strip()
+        if key in secret_vals and secret_vals[key].strip() != "":
+            return secret_vals[key].strip()
         return default
 
+    primary_provider = (get("PRIMARY_PROVIDER") or get("LLM_PROVIDER") or "gemini").lower()
+    fallback_provider = (get("FALLBACK_PROVIDER") or "groq").lower()
+    gemini_key = get("GEMINI_API_KEY")
+    groq_key = get("GROQ_API_KEY")
+
+    raw_primary_model = get("PRIMARY_MODEL")
+    if raw_primary_model:
+        primary_model = raw_primary_model
+    elif (primary_provider == "gemini" and _is_usable_secret(gemini_key)) or (
+        primary_provider == "groq" and _is_usable_secret(groq_key)
+    ):
+        primary_model = DEFAULT_CLOUD_PRIMARY_MODELS.get(primary_provider, "TBD_AFTER_WF016")
+    else:
+        primary_model = "TBD_AFTER_WF016"
+
+    raw_fallback_model = get("FALLBACK_MODEL")
+    if raw_fallback_model:
+        fallback_model = raw_fallback_model
+    elif (fallback_provider == "groq" and _is_usable_secret(groq_key)) or (
+        fallback_provider == "gemini" and _is_usable_secret(gemini_key)
+    ):
+        fallback_model = DEFAULT_CLOUD_FALLBACK_MODELS.get(fallback_provider, "TBD_AFTER_WF016")
+    else:
+        fallback_model = "TBD_AFTER_WF016"
+
     return AppConfig(
-        primary_provider=(get("PRIMARY_PROVIDER", "gemini") or "gemini").lower(),
-        fallback_provider=(get("FALLBACK_PROVIDER", "groq") or "groq").lower(),
-        primary_model=get("PRIMARY_MODEL", "TBD_AFTER_WF016") or "TBD_AFTER_WF016",
-        fallback_model=get("FALLBACK_MODEL", "TBD_AFTER_WF016") or "TBD_AFTER_WF016",
+        primary_provider=primary_provider,
+        fallback_provider=fallback_provider,
+        primary_model=primary_model,
+        fallback_model=fallback_model,
         llm_temperature=_parse_float(get("LLM_TEMPERATURE"), 0.1),
         llm_max_tokens=_parse_int(get("LLM_MAX_TOKENS"), 1400),
         llm_timeout_sec=_parse_int(get("LLM_TIMEOUT_SEC"), 30),
         prompt_version=get("PROMPT_VERSION", "prompt_v1.3") or "prompt_v1.3",
         corpus_manifest_path=Path(
-            get("CORPUS_MANIFEST_PATH", "data/processed/corpus_manifest.json")
-            or "data/processed/corpus_manifest.json"
+            get(
+                "CORPUS_MANIFEST_PATH",
+                "data/processed/releases/corpus_v1.1/corpus_manifest.json",
+            )
+            or "data/processed/releases/corpus_v1.1/corpus_manifest.json"
         ),
         corpus_chunks_path=Path(
-            get("CORPUS_CHUNKS_PATH", "data/processed/chunks.jsonl")
-            or "data/processed/chunks.jsonl"
+            get(
+                "CORPUS_CHUNKS_PATH",
+                "data/processed/releases/corpus_v1.1/chunks.jsonl",
+            )
+            or "data/processed/releases/corpus_v1.1/chunks.jsonl"
         ),
         retrieval_top_k=_parse_int(get("RETRIEVAL_TOP_K"), 4),
-        evidence_min_score=_parse_float(get("EVIDENCE_MIN_SCORE"), 0.15),
+        evidence_min_score=_parse_float(get("EVIDENCE_MIN_SCORE"), 0.30),
         log_dir=Path(get("LOG_DIR", "logs") or "logs"),
-        gemini_api_key=get("GEMINI_API_KEY"),
-        groq_api_key=get("GROQ_API_KEY"),
+        gemini_api_key=gemini_key,
+        groq_api_key=groq_key,
     )

@@ -1,6 +1,6 @@
 # Dependensi minimum SiagaBanjir (MVP: Streamlit lokal + Gemini/Groq + LangChain selektif)
 # Selaras dengan starter dosen (Multazam) dan docs/PRD.md v0.3 / docs/ARCHITECTURE.md v0.2
-streamlit>=1.39.0
+streamlit>=1.46.0
 langchain-core>=0.3.0
 langchain-google-genai>=2.0.0
 langchain-groq>=0.2.0

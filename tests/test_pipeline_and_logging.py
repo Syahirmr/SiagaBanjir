@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app import format_assistant_markdown
 from scripts.run_eval import run_batch
-from scripts.test_api import main as test_api_main
+from scripts.test_api import main as api_script_main
 from src.config import AppConfig
 from src.llm.client import LLMProviderAdapter, ProviderCallError
 from src.llm.prompts import build_baseline_messages, build_rag_messages
@@ -259,7 +259,7 @@ class TestPipelineAndLogging(unittest.TestCase):
             self.assertTrue(any("variabel kontrol" in msg for msg in bad_issues))
 
     def test_api_script_dry_run(self) -> None:
-        code = test_api_main(["--env-file", ".env.example", "--dry-run"])
+        code = api_script_main(["--env-file", ".env.example", "--dry-run"])
         self.assertEqual(code, 0)
 
 

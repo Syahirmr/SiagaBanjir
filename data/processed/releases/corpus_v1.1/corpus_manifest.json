@@ -1,0 +1,321 @@
+{
+  "corpus_version": "corpus_v1.1",
+  "corpus_status": "frozen",
+  "build_date": "2026-12-15",
+  "build_script": "scripts/build_corpus.py",
+  "chunks_file": "data/processed/releases/corpus_v1.1/chunks.jsonl",
+  "chunks_sha256": "e16520fc9dcafe00d6948772455c9686c1f9e594a2bd9a9743bd7eef96de527b",
+  "total_active_sources": 8,
+  "total_excluded_sources": 12,
+  "total_chunks": 54,
+  "active_chunk_count": 54,
+  "per_source_chunk_counts": {
+    "SRC-EDU-001": 14,
+    "SRC-EDU-002": 3,
+    "SRC-EDU-003": 4,
+    "SRC-EDU-005": 8,
+    "SRC-EDU-007": 3,
+    "SRC-EDU-008a": 10,
+    "SRC-EDU-008b": 4,
+    "SRC-EDU-008c": 8
+  },
+  "processing_rules": {
+    "extraction": "PyMuPDF digital text extraction (no OCR) + UTF-8 text read; data/raw read-only.",
+    "chunking_strategy": "Semantic heading/phase/page-aligned chunking without splitting sentences or safety tables.",
+    "safety_exclusions": [
+      "SRC-EDU-001 p.19 ('mie instant,'), p.20 (gempa/reruntuhan), p.44 (cabut listrik tanpa syarat panel kering), p.45 (berjalan di air dengan tongkat)",
+      "SRC-EDU-003 p.33 (2.a matikan listrik tanpa syarat kering, 3.b matikan listrik & lepas gas saat banjir, 4.b kaporit sumur tanpa takaran)",
+      "SRC-EDU-008a p.4 (kalimat pembuka panel listrik ambigu tanpa syarat panel/tangan/lantai kering)"
+    ],
+    "corpus_exclusion_policy": "Restricted (004, 009), temporal (006), redundant 1-pagers (008d, 008e), older 2012 generator sheet (008f), and tabular XLSX (TAB-001..006) excluded from chunks.jsonl."
+  },
+  "sources": [
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-001",
+      "title": "Buku Saku Tanggap Tangkas Tangguh Menghadapi Bencana (Edisi 2018)",
+      "publisher": "BNPB",
+      "doc_type": "buku_saku",
+      "source_date": "2018",
+      "retrieved_date": "2026-11-20",
+      "source_url": null,
+      "raw_filename": "SRC-EDU-001_bnpb_buku_saku_2018.pdf",
+      "raw_path": "data/raw/bnpb/SRC-EDU-001_bnpb_buku_saku_2018.pdf",
+      "sha256": "a238525f377d68f10346fc168ebaef569d9bd2834b3ea3c7a437cb90a41457ae",
+      "format": "pdf",
+      "region_scope": "nasional_umum",
+      "flood_phases": [
+        "sebelum",
+        "saat",
+        "setelah",
+        "umum_kesiapsiagaan",
+        "istilah_kebijakan"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 14,
+      "limitations": "Terbitan 2018; halaman non-banjir dan daftar kontak/aplikasi usang 2018 (hal. PDF 80) dikecualikan. Instruksi 'mie instant', paragraf reruntuhan gempa, perintah mencabut listrik tanpa syarat panel kering (hal. PDF 44), dan teknik berjalan di air dengan tongkat (hal. PDF 45) dikecualikan demi keselamatan prompt_v1.3."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-002",
+      "title": "BNPB Terbitkan Delapan Langkah Kesiapsiagaan Hadapi Musim Hujan 2026/2027",
+      "publisher": "BNPB",
+      "doc_type": "artikel_resmi",
+      "source_date": "2026-11-01",
+      "retrieved_date": "2026-11-20",
+      "source_url": "https://www.bnpb.go.id/berita/bnpb-terbitkan-delapan-langkah-kesiapsiagaan-hadapi-musim-hujan-2026-2027",
+      "raw_filename": "SRC-EDU-002_bnpb_se_4_2026.txt",
+      "raw_path": "data/raw/bnpb/SRC-EDU-002_bnpb_se_4_2026.txt",
+      "sha256": "34edc66d1cef8288ea5654e8c28941feaa5a71eb607767f26419fe0cdd25be60",
+      "format": "txt",
+      "region_scope": "nasional_umum",
+      "flood_phases": [
+        "sebelum",
+        "umum_kesiapsiagaan",
+        "istilah_kebijakan"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 3,
+      "limitations": "Fokus utama pada arahan kebijakan BNPB kepada pemerintah daerah/BPBD terkait SE Kepala BNPB No. 4/2026, disertai konteks evakuasi mandiri dan istilah resmi (InaRISK, DIBI, DSP, pentahelix). Artefak scraping web telah dibersihkan."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-003",
+      "title": "Pedoman Sosialisasi Penanggulangan Bencana (Nomor 3 Tahun 2024)",
+      "publisher": "BNPB",
+      "doc_type": "pedoman",
+      "source_date": "2024-10-16",
+      "retrieved_date": "2026-12-15",
+      "source_url": null,
+      "raw_filename": "SRC-EDU-003_bnpb_pedoman_sosialisasi_no3_2024.pdf",
+      "raw_path": "data/raw/bnpb/SRC-EDU-003_bnpb_pedoman_sosialisasi_no3_2024.pdf",
+      "sha256": "ecaf8459035d5846b973dd63d1ec03d22bb88eb2399c514b7296e3a6e70d6cef",
+      "format": "pdf",
+      "region_scope": "nasional_umum",
+      "flood_phases": [
+        "sebelum",
+        "saat",
+        "setelah"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 4,
+      "limitations": "Hanya Bab VI.B.4 Pesan Kunci Banjir (hal. PDF 32-33 / cetak 31-32) yang diambil; URL resmi BNPB belum terkonfirmasi di file lokal (source_url=null). Butir mematikan listrik/melepas gas tanpa syarat panel kering dan pemakaian kaporit sumur tanpa takaran dikecualikan sesuai aturan keselamatan prompt_v1.3."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-005",
+      "title": "Jelang dan Selama Musim Hujan, BMKG Ajak Masyarakat Tingkatkan Kesiapsiagaan Bencana Hidrometeorologi",
+      "publisher": "BMKG",
+      "doc_type": "siaran_pers",
+      "source_date": "2026-11-18",
+      "retrieved_date": "2026-12-15",
+      "source_url": null,
+      "raw_filename": "SRC-EDU-005_bmkg_siaran_pers_kesiapsiagaan_2026.pdf",
+      "raw_path": "data/raw/bmkg/SRC-EDU-005_bmkg_siaran_pers_kesiapsiagaan_2026.pdf",
+      "sha256": "796fe70efa9c5b8c986475eefcf2021ef0e9814d30f601806e632c73c8e5447a",
+      "format": "pdf",
+      "region_scope": "nasional_umum",
+      "flood_phases": [
+        "sebelum",
+        "saat"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 8,
+      "limitations": "Siaran pers BMKG 18 Nov 2026 (URL pada footer cetak terpotong sehingga source_url=null). Hal. 1-3 memuat dinamika atmosfer situasional Nov-Des 2026 (MJO/AKVAN/96S), sedangkan hal. 4 memuat langkah antisipasi masyarakat dan kanal resmi InfoBMKG."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-007",
+      "title": "Kemenkes Siaga Penanggulangan Leptospirosis Pasca Bencana",
+      "publisher": "Kemenkes RI",
+      "doc_type": "artikel_resmi",
+      "source_date": "2025-12-18",
+      "retrieved_date": "2026-12-15",
+      "source_url": "https://www.kemkes.go.id/id/kemenkes-siaga-penanggulangan-leptospirosis-pasca-bencana",
+      "raw_filename": "SRC-EDU-007_kemkes_leptospirosis_pascabencana_2025.pdf",
+      "raw_path": "data/raw/kemkes/SRC-EDU-007_kemkes_leptospirosis_pascabencana_2025.pdf",
+      "sha256": "bcc87ed467b6a8577fa3cd3ffd556aab62086ec059270c2a625d95089d40bf50",
+      "format": "pdf",
+      "region_scope": "nasional_umum",
+      "flood_phases": [
+        "setelah"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 3,
+      "limitations": "Fokus khusus pencegahan, gejala awal, surveilans SKDR, dan rujukan faskes untuk leptospirosis pascabencana (SE Dirjen No. PV.03.03/C/5559/2025). Navigasi dan widget berita situs Kemenkes telah dibersihkan."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-008a",
+      "title": "Guidelines for Cleaning Safely After a Disaster",
+      "publisher": "CDC",
+      "doc_type": "artikel_resmi",
+      "source_date": "2024-05-15",
+      "retrieved_date": "2026-12-15",
+      "source_url": "https://www.cdc.gov/natural-disasters/safety/index.html",
+      "raw_filename": "SRC-EDU-008a_cdc_cleaning_safely_2024.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-008a_cdc_cleaning_safely_2024.pdf",
+      "sha256": "3d22044e7d8bdc2b82dd5e4658f6a1bfe993ce1ea326e3db7b5096ac72351291",
+      "format": "pdf",
+      "region_scope": "internasional_adaptasi",
+      "flood_phases": [
+        "setelah"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 10,
+      "limitations": "Sumber berbahasa Inggris (CDC AS) sehingga memerlukan penyesuaian konteks lokal Indonesia; pencarian BM25 lintas bahasa didukung melalui metadata `search_keywords` Indonesia dan perluasan sinonim query tanpa mengubah teks/sitasi asli. Kalimat pembuka panel listrik hal. 4 dikecualikan (GAP-05)."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-008b",
+      "title": "How to Safely Clean and Sanitize with Bleach",
+      "publisher": "CDC",
+      "doc_type": "artikel_resmi",
+      "source_date": "2024-05-15",
+      "retrieved_date": "2026-12-15",
+      "source_url": "https://www.cdc.gov/natural-disasters/safety/how-to-safely-clean-and-sanitize-with-bleach.html",
+      "raw_filename": "SRC-EDU-008b_cdc_bleach_sanitize_2024.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-008b_cdc_bleach_sanitize_2024.pdf",
+      "sha256": "9c29324b1dfa14a955d81396b2ceb216cc871c3c44654a991f68d6e64c48a8fd",
+      "format": "pdf",
+      "region_scope": "internasional_adaptasi",
+      "flood_phases": [
+        "setelah"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 4,
+      "limitations": "Sumber berbahasa Inggris (CDC AS) dengan satuan AS/metrik (5%-9% natrium hipoklorit, gallon/L, mL); pencarian BM25 lintas bahasa didukung via `search_keywords` Indonesia dan perluasan sinonim query tanpa mengubah teks/sitasi asli."
+    },
+    {
+      "corpus_version": "corpus_v1.1",
+      "source_id": "SRC-EDU-008c",
+      "title": "How to Make Water Safe in an Emergency",
+      "publisher": "CDC",
+      "doc_type": "artikel_resmi",
+      "source_date": "2024-09-16",
+      "retrieved_date": "2026-12-15",
+      "source_url": "https://www.cdc.gov/water-emergency/about/index.html",
+      "raw_filename": "SRC-EDU-008c_cdc_make_water_safe_2024.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-008c_cdc_make_water_safe_2024.pdf",
+      "sha256": "d17ccab9f994cabd5efc83071c44ac1256f6409589b8d19235c44f439bb9a378",
+      "format": "pdf",
+      "region_scope": "internasional_adaptasi",
+      "flood_phases": [
+        "setelah"
+      ],
+      "audit_status": "layak_dengan_pembersihan",
+      "chunk_count": 8,
+      "limitations": "Sumber berbahasa Inggris (CDC AS) paling lengkap untuk air aman darurat (dipilih menggantikan subset 1 halaman 008d/008e); pencarian BM25 lintas bahasa didukung via `search_keywords` Indonesia dan perluasan sinonim query tanpa mengubah teks/sitasi asli."
+    }
+  ],
+  "excluded_sources": [
+    {
+      "source_id": "SRC-EDU-004",
+      "raw_filename": "SRC-EDU-004_bnpb_keluarga_siaga_bencana_2026.pdf",
+      "raw_path": "data/raw/bnpb/SRC-EDU-004_bnpb_keluarga_siaga_bencana_2026.pdf",
+      "sha256": "2a291a60c9076aeff0c38d95ab6b55c215b4fcfbfae28c64a06b65d081a4f93c",
+      "status": "REFERENCE_ONLY_RESTRICTED",
+      "chunk_count": 0,
+      "reason": "Hak cipta hal. 3 melarang reproduksi/pemindahan isi tanpa izin tertulis penulis."
+    },
+    {
+      "source_id": "SRC-EDU-006",
+      "raw_filename": "SRC-EDU-006_bmkg_informasi_musim_hujan_2026_2027.pdf",
+      "raw_path": "data/raw/bmkg/SRC-EDU-006_bmkg_informasi_musim_hujan_2026_2027.pdf",
+      "sha256": "3e86019b6e1eb8df13625b07b347f19d898c8bd5a3f1b6def26b9560b7e36322",
+      "status": "TEMPORAL",
+      "chunk_count": 0,
+      "reason": "Prakiraan musiman Des 2026-Feb 2027 cepat kedaluwarsa; diarsipkan, bukan pengetahuan permanen."
+    },
+    {
+      "source_id": "SRC-EDU-008d",
+      "raw_filename": "SRC-EDU-008d_cdc_use_safe_water_onepager_2022.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-008d_cdc_use_safe_water_onepager_2022.pdf",
+      "sha256": "f7bda1f9e7827ee74278d408001e9cdf4529924fa70144e0696ee0fd4ee39bad",
+      "status": "SKIPPED_SUBSET",
+      "chunk_count": 0,
+      "reason": "One-pager air aman CDC 2022 sudah tercakup lebih lengkap oleh SRC-EDU-008c (2024)."
+    },
+    {
+      "source_id": "SRC-EDU-008e",
+      "raw_filename": "SRC-EDU-008e_cdc_make_water_safe_print_2022.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-008e_cdc_make_water_safe_print_2022.pdf",
+      "sha256": "c39b55b4d8f3dd40ecd2b13175f7661b52dfc6e73e4a24ef189de64fb9d513b1",
+      "status": "SKIPPED_SUBSET",
+      "chunk_count": 0,
+      "reason": "Poster ringkas air aman CDC 2022 sudah tercakup lebih lengkap oleh SRC-EDU-008c (2024)."
+    },
+    {
+      "source_id": "SRC-EDU-008f",
+      "raw_filename": "SRC-EDU-008f_cdc_generators_co_2012.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-008f_cdc_generators_co_2012.pdf",
+      "sha256": "da6ebede8bf93a6a4461c34c5ebcb134bb5cbe807a65d34820b0e8ba5a5eefbe",
+      "status": "HELD_OLDER_VERSION",
+      "chunk_count": 0,
+      "reason": "Versi 2012 ditahan karena menunggu EDU-008g versi 2026 (belum diunduh); keselamatan genset/CO tersedia di SRC-EDU-008a hal. 4."
+    },
+    {
+      "source_id": "SRC-EDU-009",
+      "raw_filename": "SRC-EDU-009_ifrc_first_aid_guidelines_2025.pdf",
+      "raw_path": "data/raw/internasional/SRC-EDU-009_ifrc_first_aid_guidelines_2025.pdf",
+      "sha256": "eed67bdff38ca8a7628c7b01be5bcd23796601e0d85bb021dc301ec3f9ff8f1f",
+      "status": "LICENSE_PENDING",
+      "chunk_count": 0,
+      "reason": "Pembatasan lisensi IFRC belum diselesaikan sebelum masuk korpus publik."
+    },
+    {
+      "source_id": "SRC-TAB-001",
+      "raw_filename": "SRC-TAB-001_bnpb_kejadian_jenis_2010_2024.xlsx",
+      "raw_path": "data/raw/bnpb/SRC-TAB-001_bnpb_kejadian_jenis_2010_2024.xlsx",
+      "sha256": "93ebe4135fcbec7a81f3cc1315e59799d7a00436187f41c3eae9478a980d090b",
+      "status": "NON_RAG_OPTIONAL",
+      "chunk_count": 0,
+      "reason": "Dataset tabular statistik BNPB jalur opsional FR-12; dipisahkan dari korpus RAG."
+    },
+    {
+      "source_id": "SRC-TAB-002",
+      "raw_filename": "SRC-TAB-002_bnpb_kejadian_provinsi_2024.xlsx",
+      "raw_path": "data/raw/bnpb/SRC-TAB-002_bnpb_kejadian_provinsi_2024.xlsx",
+      "sha256": "f83509fe177742d5319f6b144eea3ffeff8f3f8cda7313f48eb2314a033af81c",
+      "status": "NON_RAG_OPTIONAL",
+      "chunk_count": 0,
+      "reason": "Dataset tabular statistik BNPB jalur opsional FR-12; dipisahkan dari korpus RAG."
+    },
+    {
+      "source_id": "SRC-TAB-003",
+      "raw_filename": "SRC-TAB-003_bnpb_kejadian_provinsi_2025.xlsx",
+      "raw_path": "data/raw/bnpb/SRC-TAB-003_bnpb_kejadian_provinsi_2025.xlsx",
+      "sha256": "808d9b5b2f944e4a672e580d2ecf35c656fd05d143ca9b10d6d94a98056445d8",
+      "status": "NON_RAG_OPTIONAL",
+      "chunk_count": 0,
+      "reason": "Dataset tabular statistik BNPB jalur opsional FR-12 (tanpa cut-off date); dipisahkan dari korpus RAG."
+    },
+    {
+      "source_id": "SRC-TAB-004",
+      "raw_filename": "SRC-TAB-004_bnpb_kejadian_kabupaten_2024.xlsx",
+      "raw_path": "data/raw/bnpb/SRC-TAB-004_bnpb_kejadian_kabupaten_2024.xlsx",
+      "sha256": "ad0c07a78b08fcd16fbc5626ec4ae187cbfbf027bf2626a792c45f7eccbe8f03",
+      "status": "NON_RAG_OPTIONAL",
+      "chunk_count": 0,
+      "reason": "Dataset tabular kabupaten 2024 dengan selisih total lintas wilayah; dipisahkan dari korpus RAG."
+    },
+    {
+      "source_id": "SRC-TAB-005",
+      "raw_filename": "SRC-TAB-005_bnpb_kejadian_provinsi_2010_2024.xlsx",
+      "raw_path": "data/raw/bnpb/SRC-TAB-005_bnpb_kejadian_provinsi_2010_2024.xlsx",
+      "sha256": "1bef28e1f9aea3a82e023aa098871403d7f27a49c6702c7f8fe98edecb841b36",
+      "status": "REJECT_NON_FLOOD_DATA",
+      "chunk_count": 0,
+      "reason": "Tidak memuat kolom BANJIR (gabungan semua bencana)."
+    },
+    {
+      "source_id": "SRC-TAB-006",
+      "raw_filename": "SRC-TAB-006_bnpb_kejadian_kabupaten_2010_2024.xlsx",
+      "raw_path": "data/raw/bnpb/SRC-TAB-006_bnpb_kejadian_kabupaten_2010_2024.xlsx",
+      "sha256": "6ea7b0b80f22df5f5cce2daac7decba885ebeeac8e77f6bf82e92fc7d6ce1606",
+      "status": "REJECT_NON_FLOOD_DATA",
+      "chunk_count": 0,
+      "reason": "Tidak memuat kolom BANJIR (gabungan semua bencana)."
+    }
+  ]
+}

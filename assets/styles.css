@@ -1,0 +1,418 @@
+/* SiagaBanjir — Layer 3 Final Editorial Civic Tech Styles (Frozen)
+ * Menargetkan kontainer semantik `.st-key-*` yang ada di `app.py`.
+ * Palet dasar & tipografi diatur di `.streamlit/config.toml`.
+ */
+
+/* 0. Ambient Mesh Canvas & Transparent Streamlit Header */
+.stApp {
+  background-color: #FAF8F5 !important;
+  background-image:
+    radial-gradient(60% 48% at 0% 0%, rgba(234, 88, 12, 0.08) 0%, rgba(234, 88, 12, 0) 68%),
+    radial-gradient(54% 44% at 100% 4%, rgba(15, 118, 110, 0.07) 0%, rgba(15, 118, 110, 0) 66%),
+    radial-gradient(65% 42% at 50% 100%, rgba(251, 146, 60, 0.06) 0%, rgba(251, 146, 60, 0) 70%) !important;
+  background-attachment: fixed !important;
+}
+
+header[data-testid="stHeader"] {
+  background: transparent !important;
+}
+
+/* Layout utama: bidang baca editorial dengan jarak atas aman dari stHeader */
+.stMainBlockContainer,
+.block-container {
+  max-width: 780px !important;
+  padding-top: clamp(3.5rem, 6vw, 4.25rem) !important;
+  padding-right: clamp(1rem, 3vw, 1.75rem) !important;
+  padding-bottom: clamp(2.5rem, 5vw, 3.25rem) !important;
+  padding-left: clamp(1rem, 3vw, 1.75rem) !important;
+}
+
+/* Sembunyikan chrome bawaan Streamlit yang mengganggu pengguna publik */
+footer,
+#MainMenu,
+[data-testid="stDeployButton"] {
+  visibility: hidden !important;
+  display: none !important;
+}
+
+/* 1. Compact Top Bar */
+.st-key-top_bar {
+  padding-bottom: 0.78rem;
+  margin-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(231, 229, 224, 0.9);
+}
+
+.st-key-top_bar [data-testid="stHorizontalBlock"] {
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.st-key-brand_lockup p {
+  margin: 0 !important;
+  font-size: 1.08rem !important;
+  line-height: 1.3 !important;
+  color: #1C1917 !important;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.st-key-brand_lockup code {
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em;
+  color: #57534E !important;
+  background-color: rgba(239, 236, 230, 0.9) !important;
+  border: 1px solid #E7E5E0;
+  border-radius: 999px !important;
+  padding: 0.12rem 0.5rem !important;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+.st-key-emergency_callout {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.st-key-emergency_callout p {
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.34rem 0.74rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+  border: 1px solid #FDBA74;
+  color: #9A3412 !important;
+  font-size: 0.78rem !important;
+  font-weight: 500;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(194, 65, 12, 0.07);
+}
+
+.st-key-emergency_callout strong {
+  color: #7C2D12 !important;
+  font-weight: 700;
+}
+
+.st-key-settings_trigger button {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid #E7E5E0 !important;
+  color: #44403C !important;
+  font-size: 0.84rem !important;
+  font-weight: 500 !important;
+  padding: 0.34rem 0.75rem !important;
+  min-height: 2.15rem !important;
+  border-radius: 0.65rem !important;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04) !important;
+  white-space: nowrap !important;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.st-key-settings_trigger button:hover {
+  border-color: #C2410C !important;
+  color: #9A3412 !important;
+  background-color: #FFF7ED !important;
+  box-shadow: 0 3px 10px -3px rgba(194, 65, 12, 0.2) !important;
+}
+
+/* 2. Editorial Empty State — tipografi lapang + aksen terracotta halus */
+.st-key-empty_hero {
+  margin-top: clamp(1rem, 3.2vw, 1.85rem);
+  margin-bottom: 0.9rem;
+}
+
+.st-key-empty_hero h1 {
+  font-size: clamp(1.65rem, 3.8vw, 2.2rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.028em !important;
+  color: #1C1917 !important;
+  margin: 0 0 0.6rem 0 !important;
+  padding: 0 !important;
+}
+
+.st-key-empty_hero .accent-gradient {
+  background: linear-gradient(120deg, #B45309 0%, #C2410C 52%, #EA580C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.st-key-empty_hero p {
+  font-size: clamp(0.92rem, 1.8vw, 0.99rem) !important;
+  line-height: 1.6 !important;
+  color: #57534E !important;
+  max-width: 60ch;
+  margin: 0 !important;
+}
+
+.st-key-phase_filter {
+  margin-top: 0.95rem;
+  margin-bottom: 0.55rem;
+}
+
+/* 3. Tactile Left-Aligned Starter Prompt Grid — membungkus penuh tanpa ellipsis */
+.st-key-starter_grid {
+  margin-top: 0.35rem;
+  margin-bottom: 1.35rem;
+}
+
+.st-key-starter_grid button {
+  display: flex !important;
+  width: 100% !important;
+  white-space: normal !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  height: auto !important;
+  min-height: 3.9rem !important;
+  padding: 0.82rem 1rem !important;
+  line-height: 1.44 !important;
+  background: linear-gradient(145deg, #FFFFFF 0%, #FDFBF8 100%) !important;
+  border: 1px solid #E7E5E0 !important;
+  border-radius: 0.85rem !important;
+  color: #1C1917 !important;
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.04),
+    0 6px 16px -8px rgba(28, 25, 23, 0.08) !important;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease !important;
+}
+
+.st-key-starter_grid button > div {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  gap: 0.45rem;
+}
+
+.st-key-starter_grid button p {
+  width: 100% !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  text-align: left !important;
+  margin: 0 !important;
+}
+
+.st-key-starter_grid button:hover {
+  border-color: rgba(194, 65, 12, 0.55) !important;
+  background: linear-gradient(145deg, #FFFFFF 0%, #FFF7ED 100%) !important;
+  color: #9A3412 !important;
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 10px -2px rgba(194, 65, 12, 0.12),
+    0 12px 24px -10px rgba(28, 25, 23, 0.12) !important;
+}
+
+/* 4. Chat Stream, Metadata Monospace, & Expander Sitasi */
+[data-testid="stChatMessage"] {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid #E7E5E0;
+  border-radius: 0.9rem;
+  padding: 0.95rem 1.08rem;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.03);
+}
+
+[class*="st-key-chat_stream"] [class*="st-key-msg_meta_"] p {
+  margin: 0 0 0.45rem 0 !important;
+  line-height: 1.2 !important;
+}
+
+[class*="st-key-chat_stream"] [class*="st-key-msg_meta_"] code {
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.5rem !important;
+  border-radius: 0.4rem !important;
+  background-color: #F3F1EC !important;
+  color: #57534E !important;
+  border: 1px solid #E7E5E0;
+}
+
+[class*="st-key-chat_stream"] [class*="st-key-msg_meta_emergency_"] code {
+  background-color: #FEF2F2 !important;
+  color: #991B1B !important;
+  border-color: #FECACA !important;
+}
+
+[class*="st-key-chat_stream"] [data-testid="stExpander"] {
+  margin-top: 0.55rem;
+  background-color: rgba(250, 248, 245, 0.92);
+  border: 1px solid #E7E5E0 !important;
+  border-radius: 0.7rem !important;
+}
+
+[class*="st-key-chat_stream"] [data-testid="stExpander"] code {
+  font-family: "JetBrains Mono", monospace !important;
+  font-size: 0.74rem !important;
+  color: #9A3412 !important;
+  background-color: #FFF7ED !important;
+  border: 1px solid #FED7AA;
+  padding: 0.08rem 0.36rem !important;
+  border-radius: 0.35rem !important;
+}
+
+/* 5. Low-Friction Disclaimer Footer */
+.st-key-disclaimer_footer {
+  margin-top: 0.65rem;
+  padding-top: 0.35rem;
+}
+
+.st-key-disclaimer_footer p {
+  font-size: 0.77rem !important;
+  line-height: 1.45 !important;
+  color: #78716C !important;
+  margin: 0 !important;
+}
+
+/* 6. Elevated Floating Chat Input */
+[data-testid="stBottom"],
+[data-testid="stBottomBlockContainer"] {
+  background: linear-gradient(
+    to top,
+    rgba(250, 248, 245, 0.98) 58%,
+    rgba(250, 248, 245, 0.82) 82%,
+    rgba(250, 248, 245, 0) 100%
+  ) !important;
+}
+
+[data-testid="stBottomBlockContainer"] {
+  max-width: 780px !important;
+  padding-top: 1rem !important;
+  padding-bottom: clamp(0.85rem, 2.2vw, 1.35rem) !important;
+  padding-left: clamp(0.75rem, 2.5vw, 1.25rem) !important;
+  padding-right: clamp(0.75rem, 2.5vw, 1.25rem) !important;
+}
+
+[data-testid="stChatInput"] {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(214, 211, 209, 0.9) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    0 2px 6px rgba(28, 25, 23, 0.05),
+    0 12px 28px -12px rgba(28, 25, 23, 0.14) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+[data-testid="stChatInput"]:focus-within {
+  border-color: #C2410C !important;
+  box-shadow:
+    0 0 0 3px rgba(194, 65, 12, 0.14),
+    0 12px 28px -12px rgba(194, 65, 12, 0.18) !important;
+}
+
+[data-testid="stChatInput"] textarea {
+  color: #1C1917 !important;
+}
+
+[data-testid="stChatInputSubmitButton"] {
+  background: linear-gradient(135deg, #C2410C 0%, #EA580C 100%) !important;
+  color: #FFFFFF !important;
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow: 0 2px 6px rgba(194, 65, 12, 0.28) !important;
+  transition: transform 0.12s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
+}
+
+[data-testid="stChatInputSubmitButton"]:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(194, 65, 12, 0.34) !important;
+}
+
+[data-testid="stChatInputSubmitButton"] svg,
+[data-testid="stChatInputSubmitButton"] span {
+  color: #FFFFFF !important;
+  fill: #FFFFFF !important;
+}
+
+[data-testid="stChatInputSubmitButton"]:disabled {
+  opacity: 0.45 !important;
+  box-shadow: none !important;
+}
+
+/* 7. Responsive Breakpoints — Tablet (<=900px) & Mobile (<=640px) */
+@media (max-width: 900px) {
+  .stMainBlockContainer,
+  .block-container {
+    max-width: 100% !important;
+  }
+
+  .st-key-emergency_callout p {
+    font-size: 0.75rem !important;
+    padding: 0.3rem 0.62rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .stMainBlockContainer,
+  .block-container {
+    padding-top: 3.5rem !important;
+  }
+
+  .st-key-top_bar [data-testid="stHorizontalBlock"] {
+    flex-wrap: wrap !important;
+    gap: 0.5rem 0.6rem !important;
+  }
+
+  /* Row 1: Brand (kiri) + Mode & Info popover (kanan) */
+  .st-key-top_bar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1) {
+    order: 1;
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .st-key-top_bar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3) {
+    order: 2;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  /* Row 2: Emergency pill penuh & rapi */
+  .st-key-top_bar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {
+    order: 3;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+
+  .st-key-emergency_callout {
+    justify-content: flex-start !important;
+  }
+
+  .st-key-emergency_callout p {
+    white-space: normal !important;
+    font-size: 0.74rem !important;
+    padding: 0.32rem 0.68rem;
+  }
+
+  .st-key-starter_grid button {
+    min-height: 3.5rem !important;
+    padding: 0.78rem 0.9rem !important;
+    font-size: 0.87rem !important;
+  }
+
+  [data-testid="stChatMessage"] {
+    padding: 0.82rem 0.88rem;
+  }
+}

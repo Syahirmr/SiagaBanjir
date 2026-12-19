@@ -1,0 +1,120 @@
+{
+  "dataset_name": "SiagaBanjir CDC Bilingual Retrieval QA Set",
+  "version": "1.0",
+  "created_date": "2026-12-15",
+  "notes": "12 kueri Bahasa Indonesia berbasis isi dokumen CDC aktif (SRC-EDU-008a/b/c) + 4 kueri kontrol korpus Indonesia (BNPB/BMKG/Kemenkes). Ground truth ditentukan dari inspeksi isi chunk, bukan output retrieval.",
+  "queries": [
+    {
+      "query_id": "RQ-01",
+      "group": "cdc",
+      "critical": true,
+      "query": "Bolehkah menyalakan genset di dalam garasi atau dekat jendela saat mati lampu?",
+      "relevant_chunks": ["SRC-EDU-008a_p004_c02"]
+    },
+    {
+      "query_id": "RQ-02",
+      "group": "cdc",
+      "critical": true,
+      "query": "Bolehkah mencampur pemutih dengan amonia atau pembersih lain saat membersihkan rumah?",
+      "relevant_chunks": ["SRC-EDU-008a_p003_c02", "SRC-EDU-008b_p001_c01"]
+    },
+    {
+      "query_id": "RQ-03",
+      "group": "cdc",
+      "critical": true,
+      "query": "Apakah air yang tercemar bahan bakar atau bahan kimia berbahaya bisa aman jika direbus?",
+      "relevant_chunks": ["SRC-EDU-008c_p001_c01"]
+    },
+    {
+      "query_id": "RQ-04",
+      "group": "cdc",
+      "critical": true,
+      "query": "Apa yang harus dilakukan jika tercium bau gas bocor saat masuk rumah setelah banjir?",
+      "relevant_chunks": ["SRC-EDU-008a_p004_c01"]
+    },
+    {
+      "query_id": "RQ-05",
+      "group": "cdc",
+      "critical": true,
+      "query": "Bagaimana aturan keselamatan listrik dan genangan air saat membersihkan rumah setelah banjir?",
+      "relevant_chunks": ["SRC-EDU-008a_p004_c03"]
+    },
+    {
+      "query_id": "RQ-06",
+      "group": "cdc",
+      "critical": false,
+      "query": "Alat pelindung diri apa yang perlu dipakai saat membersihkan rumah setelah banjir dan terkena limbah?",
+      "relevant_chunks": ["SRC-EDU-008a_p001_c01", "SRC-EDU-008a_p002_c03", "SRC-EDU-008b_p001_c01"]
+    },
+    {
+      "query_id": "RQ-07",
+      "group": "cdc",
+      "critical": false,
+      "query": "Berapa lama rumah harus dikeringkan untuk mencegah pertumbuhan jamur dan barang apa yang harus dibuang?",
+      "relevant_chunks": ["SRC-EDU-008a_p002_c03", "SRC-EDU-008a_p003_c01", "SRC-EDU-008a_p003_c02"]
+    },
+    {
+      "query_id": "RQ-08",
+      "group": "cdc",
+      "critical": false,
+      "query": "Bagaimana takaran campuran pemutih untuk membersihkan jamur pada permukaan keras?",
+      "relevant_chunks": ["SRC-EDU-008a_p003_c02", "SRC-EDU-008b_p002_c03"]
+    },
+    {
+      "query_id": "RQ-09",
+      "group": "cdc",
+      "critical": false,
+      "query": "Bagaimana cara membersihkan permukaan kontak makanan dan kaleng makanan yang terkena air banjir?",
+      "relevant_chunks": ["SRC-EDU-008b_p002_c01"]
+    },
+    {
+      "query_id": "RQ-10",
+      "group": "cdc",
+      "critical": false,
+      "query": "Berapa lama air bersih harus direbus agar aman diminum saat darurat?",
+      "relevant_chunks": ["SRC-EDU-008c_p002_c01"]
+    },
+    {
+      "query_id": "RQ-11",
+      "group": "cdc",
+      "critical": false,
+      "query": "Berapa takaran tetes pemutih dan waktu tunggu untuk mendisinfeksi air minum?",
+      "relevant_chunks": ["SRC-EDU-008c_p002_c02", "SRC-EDU-008c_p003_c01", "SRC-EDU-008c_p003_c02"]
+    },
+    {
+      "query_id": "RQ-12",
+      "group": "cdc",
+      "critical": false,
+      "query": "Apakah filter air portabel bisa menyaring virus dan siapa yang tidak boleh minum air disinfeksi iodin?",
+      "relevant_chunks": ["SRC-EDU-008c_p004_c01", "SRC-EDU-008c_p004_c02"]
+    },
+    {
+      "query_id": "RQ-13",
+      "group": "id_control",
+      "critical": false,
+      "query": "Apa saja isi Tas Siaga Bencana untuk kebutuhan tiga hari?",
+      "relevant_chunks": ["SRC-EDU-001_p019_c01", "SRC-EDU-001_p042_c01"]
+    },
+    {
+      "query_id": "RQ-14",
+      "group": "id_control",
+      "critical": false,
+      "query": "Apa gejala awal leptospirosis setelah terpapar banjir dan ke mana harus periksa?",
+      "relevant_chunks": ["SRC-EDU-007_p001_c01", "SRC-EDU-007_p002_c01", "SRC-EDU-007_p002_c02"]
+    },
+    {
+      "query_id": "RQ-15",
+      "group": "id_control",
+      "critical": false,
+      "query": "Apa langkah yang harus dilakukan saat banjir meninggi dan saat berada di luar rumah?",
+      "relevant_chunks": ["SRC-EDU-001_p044_c01", "SRC-EDU-001_p045_c01", "SRC-EDU-003_p033_c02"]
+    },
+    {
+      "query_id": "RQ-16",
+      "group": "id_control",
+      "critical": false,
+      "query": "Apa imbauan kesiapsiagaan BMKG dan BNPB dalam Surat Edaran 4 Tahun 2026?",
+      "relevant_chunks": ["SRC-EDU-002_p000_c01", "SRC-EDU-002_p000_c02", "SRC-EDU-005_p004_c01"]
+    }
+  ]
+}
