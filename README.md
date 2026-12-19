@@ -89,7 +89,7 @@ python -m pytest
 | OOD / Prediction Refusal | `3/3` (`100%`) | `3/3` (`100%`) |
 | Rata-rata Latensi | `2.54s` | **`1.41s`** (`-44.6%`) |
 
-### Catatan Keterbatasan (Pelaporan Jujur)
+### Catatan Keterbatasan
 
 - Teridentifikasi beberapa kasus *over-blocking* konservatif pada post-check keselamatan (`FAC-09`, `PRC-03`, `PRC-05`, `SCP-03`) serta *abstention* konservatif pada `EMG-05`.
 - Percobaan otomatis **AI Judge** menggunakan model terbuka 20B (`openai/gpt-oss-20b`) mengalami kendala kepatuhan ekstraksi kutipan *verbatim* persis sehingga skor akhir UAS merujuk pada metrik deterministik 30 soal (`EVAL_30`), audit manual, dan suite keselamatan `EV-50`.
