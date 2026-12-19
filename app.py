@@ -68,6 +68,12 @@ CORPUS_UNAVAILABLE_LABEL = "Korpus lokal belum tersedia"
 EMERGENCY_BUTTON_LABEL = "112"
 MENU_BUTTON_LABEL = "Menu"
 INFO_BUTTON_LABEL = MENU_BUTTON_LABEL
+APPLY_MODE_BUTTON_LABEL = "Terapkan & Kembali"
+MODE_WIDGET_KEYS: tuple[str, ...] = (
+    "sb_mode_topbar",
+    "sb_mode_sidebar",
+    "sb_mode_dialog",
+)
 
 MODE_DISPLAY_LABELS: dict[str, str] = {
     "rag": "Panduan Resmi (RAG)",
@@ -1155,6 +1161,63 @@ def _call_chat_message(st: Any, role: str, *, avatar: str | None = None):
         return st.chat_message(name=role)
 
 
+def _normalize_mode(value: Any, fallback: ModeType = "rag") -> ModeType:
+    """Menormalisasi nilai mode menjadi kanonis `'rag'` atau `'baseline'`."""
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("rag", "panduan resmi (rag)", "resmi (rag)"):
+            return "rag"
+        if low in ("baseline", "ai umum (baseline)", "ai umum"):
+            return "baseline"
+    return fallback
+
+
+def _queue_mode_change(st: Any, target_mode: Any) -> ModeType:
+    """Mengantrekan perubahan mode kanonis untuk disinkronkan sebelum widget dibuat pada rerun berikutnya."""
+    current = _normalize_mode(st.session_state.get("active_mode"), fallback="rag")
+    normalized = _normalize_mode(target_mode, fallback=current)
+    st.session_state["active_mode"] = normalized
+    st.session_state["_pending_mode_sync"] = normalized
+    return normalized
+
+
+def _apply_pending_mode_sync(
+    st: Any,
+    default_mode: ModeType | None = None,
+) -> ModeType | None:
+    """Menerapkan `_pending_mode_sync` secara atomik ke mode kanonis & seluruh kunci widget SEBELUM widget dibuat."""
+    fallback: ModeType = default_mode if default_mode in ("rag", "baseline") else "rag"
+    pending = st.session_state.pop("_pending_mode_sync", None)
+    if pending is not None:
+        canonical = _normalize_mode(pending, fallback=fallback)
+        st.session_state["active_mode"] = canonical
+        for wkey in MODE_WIDGET_KEYS:
+            st.session_state[wkey] = canonical
+        return canonical
+
+    if default_mode is None:
+        raw_active = st.session_state.get("active_mode")
+        return _normalize_mode(raw_active) if raw_active is not None else None
+
+    canonical = _normalize_mode(
+        st.session_state.get("active_mode") or st.session_state.get("last_selected_mode"),
+        fallback=default_mode,
+    )
+    st.session_state["active_mode"] = canonical
+    for wkey in MODE_WIDGET_KEYS:
+        if st.session_state.get(wkey) not in ("rag", "baseline"):
+            st.session_state[wkey] = canonical
+    return canonical
+
+
+def _rerun_app(st: Any) -> None:
+    """Menjalankan full app rerun (`scope='app'`) agar keluar dari fragment/dialog secara deterministik."""
+    try:
+        st.rerun(scope="app")
+    except TypeError:
+        st.rerun()
+
+
 def _call_button(
     st: Any,
     label: str,
@@ -1163,6 +1226,7 @@ def _call_button(
     full_width: bool = False,
     icon: str | None = None,
     help_text: str | None = None,
+    btn_type: str | None = None,
 ) -> bool:
     """Memanggil `st.button` secara kompatibel baik pada Streamlit asli maupun mock test."""
     kwargs: dict[str, Any] = {"key": key, "use_container_width": full_width}
@@ -1170,6 +1234,8 @@ def _call_button(
         kwargs["icon"] = icon
     if help_text is not None:
         kwargs["help"] = help_text
+    if btn_type is not None:
+        kwargs["type"] = btn_type
     try:
         return bool(st.button(label, **kwargs))
     except TypeError:
@@ -1288,10 +1354,12 @@ def _open_settings_info_dialog(
                 index=0 if selected_mode == "rag" else 1,
                 format_func=lambda m: MODE_DISPLAY_LABELS.get(m, m),
             )
-        active_dialog_mode: ModeType = (
-            dialog_mode if dialog_mode in ("rag", "baseline") else selected_mode
+        active_dialog_mode: ModeType = _normalize_mode(
+            dialog_mode,
+            fallback=_normalize_mode(st.session_state.get("active_mode"), fallback=selected_mode),
         )
-        st.session_state["active_mode"] = active_dialog_mode
+        if active_dialog_mode != st.session_state.get("active_mode"):
+            _queue_mode_change(st, active_dialog_mode)
 
         st.markdown(
             "- **Panduan Resmi (RAG):** Jawaban diambil dan dirujuk langsung dari dokumen resmi "
@@ -1333,7 +1401,7 @@ def _open_settings_info_dialog(
         if callable(divider_fn):
             divider_fn()
 
-        c_clear, c_back = _call_columns(st, 2)
+        c_clear, c_apply = _call_columns(st, 2)
         with c_clear:
             if _call_button(
                 st,
@@ -1343,14 +1411,16 @@ def _open_settings_info_dialog(
                 icon=":material/delete_sweep:",
             ):
                 on_reset(active_dialog_mode)
-        with c_back:
+        with c_apply:
             if _call_button(
                 st,
-                "← Kembali ke Chat",
-                key="sb_close_info_dialog",
+                APPLY_MODE_BUTTON_LABEL,
+                key="sb_apply_mode_dialog",
                 full_width=True,
+                btn_type="primary",
             ):
-                st.rerun()
+                _queue_mode_change(st, active_dialog_mode)
+                _rerun_app(st)
 
     if callable(dialog_dec):
         try:
@@ -1763,6 +1833,9 @@ def run_app(
             initial_sidebar_state="collapsed",
         )
 
+    # Pre-widget canonical mode sync PALING AWAL sebelum sidebar/top_bar/dialog dibuat
+    _apply_pending_mode_sync(st)
+
     # Layer 3: muat CSS tersekop `.st-key-*` dari `assets/styles.css`
     css_text = load_custom_css()
     if css_text:
@@ -1801,44 +1874,33 @@ def run_app(
 
     default_mode: ModeType = "rag" if corpus_available else "baseline"
     prev_mode: ModeType | None = st.session_state.get("last_selected_mode")
-    if "active_mode" not in st.session_state:
-        st.session_state["active_mode"] = prev_mode or default_mode
+    current_active_mode: ModeType = (
+        _apply_pending_mode_sync(st, default_mode=default_mode) or default_mode
+    )
 
     def _sync_from_topbar() -> None:
         val = st.session_state.get("sb_mode_topbar")
-        if val in ("rag", "baseline"):
-            st.session_state["active_mode"] = val
-            st.session_state["sb_mode_sidebar"] = val
-            st.session_state["sb_mode_dialog"] = val
+        _queue_mode_change(st, val if val in ("rag", "baseline") else st.session_state.get("active_mode"))
 
     def _sync_from_sidebar() -> None:
         val = st.session_state.get("sb_mode_sidebar")
         if val in ("rag", "baseline"):
-            st.session_state["active_mode"] = val
-            st.session_state["sb_mode_topbar"] = val
-            st.session_state["sb_mode_dialog"] = val
+            _queue_mode_change(st, val)
 
     def _sync_from_dialog() -> None:
         val = st.session_state.get("sb_mode_dialog")
         if val in ("rag", "baseline"):
-            st.session_state["active_mode"] = val
-            st.session_state["sb_mode_topbar"] = val
-            st.session_state["sb_mode_sidebar"] = val
+            _queue_mode_change(st, val)
 
     def _reset_conversation(active: ModeType) -> None:
+        normalized = _queue_mode_change(st, active)
         st.session_state["chat_history"] = init_chat_history()
         st.session_state["chat_meta"] = {}
         st.session_state.pop("pending_starter_prompt", None)
-        st.session_state["last_selected_mode"] = active
-        st.session_state["active_mode"] = active
+        st.session_state["last_selected_mode"] = normalized
         st.session_state["context_history_start"] = 0
-        st.rerun()
+        _rerun_app(st)
 
-    current_active_mode: ModeType = (
-        st.session_state["active_mode"]
-        if st.session_state.get("active_mode") in ("rag", "baseline")
-        else default_mode
-    )
     selected_mode: ModeType = current_active_mode
     corpus_detail = (
         f"`{corpus_label}` ({chunk_count} chunk)"
@@ -1963,10 +2025,9 @@ def run_app(
                     st,
                     MENU_BUTTON_LABEL,
                     key="sb_info_btn",
-                    icon=":material/menu:",
-                    help_text="Menu, pemilih mode, & pengaturan sistem",
+                    icon=":material/tune:",
+                    help_text="Ganti mode jawaban & buka pengaturan sistem",
                 ):
-                    st.session_state["sb_mode_dialog"] = selected_mode
                     _open_settings_info_dialog(
                         st,
                         config=config,

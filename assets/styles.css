@@ -730,8 +730,36 @@ section[data-testid="stSidebar"] { background: #F4F1EA !important; border-right:
   .st-key-top_bar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:is(:nth-child(3), :nth-child(4)) { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
 
   .mobile-mode-pill { display: inline-flex !important; align-items: center !important; }
-  .st-key-settings_trigger button { min-width: 2.15rem !important; padding: 0.3rem 0.48rem !important; gap: 0 !important; }
-  .st-key-settings_trigger button [data-testid="stMarkdownContainer"] { display: none !important; }
+
+  /* Tombol Mode di mobile tetap menampilkan label teks "Mode" yang jelas di samping ikon :material/tune: */
+  .st-key-settings_trigger button {
+    min-width: auto !important;
+    padding: 0.28rem 0.58rem !important;
+    gap: 0.24rem !important;
+  }
+
+  .st-key-settings_trigger button [data-testid="stMarkdownContainer"] {
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  .st-key-settings_trigger button p {
+    font-size: 0 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+  }
+
+  .st-key-settings_trigger button p::after {
+    content: "Mode";
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    color: #44403C !important;
+    white-space: nowrap !important;
+  }
+
+  .st-key-settings_trigger button:hover p::after {
+    color: #9A3412 !important;
+  }
 
   .st-key-empty_hero { margin: 0.3rem 0; }
   .civic-orb-wrap { margin-bottom: 0.38rem; }
@@ -764,10 +792,12 @@ section[data-testid="stSidebar"] { background: #F4F1EA !important; border-right:
 @media (max-width: 420px) {
   :is([data-testid="stMainBlockContainer"], .stMainBlockContainer, .block-container) { padding-left: 0.65rem !important; padding-right: 0.65rem !important; }
   .st-key-top_bar { margin-left: -0.65rem !important; margin-right: -0.65rem !important; width: calc(100% + 1.3rem) !important; padding: 0.34rem 0.65rem 0.42rem !important; }
-  .st-key-brand_lockup p { font-size: 0.94rem !important; }
-  .st-key-emergency_callout button { padding: 0.26rem 0.56rem !important; min-height: 1.98rem !important; font-size: 0.73rem !important; }
-  .st-key-emergency_callout button p { font-size: 0.73rem !important; }
-  .st-key-settings_trigger button { min-height: 1.98rem !important; min-width: 2rem !important; padding: 0.26rem 0.42rem !important; }
+  .st-key-brand_lockup p { font-size: 0.9rem !important; gap: 0.24rem !important; }
+  .mobile-mode-pill { font-size: 0.6rem !important; padding: 0.16rem 0.36rem !important; }
+  .st-key-emergency_callout button { padding: 0.24rem 0.5rem !important; min-height: 1.94rem !important; font-size: 0.72rem !important; }
+  .st-key-emergency_callout button p { font-size: 0.72rem !important; }
+  .st-key-settings_trigger button { min-height: 1.94rem !important; padding: 0.24rem 0.48rem !important; gap: 0.2rem !important; }
+  .st-key-settings_trigger button p::after { font-size: 0.72rem !important; }
   .st-key-starter_grid button { min-height: 4.7rem !important; padding: 0.54rem 0.58rem !important; }
   .st-key-starter_grid button p { font-size: 0.68rem !important; line-height: 1.28 !important; }
   .st-key-starter_grid button p strong { font-size: 0.75rem !important; line-height: 1.22 !important; }

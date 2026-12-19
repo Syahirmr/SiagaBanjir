@@ -11,6 +11,7 @@ from typing import Any
 
 from app import (
     AIMessage,
+    APPLY_MODE_BUTTON_LABEL,
     BASELINE_INFO_STRIP,
     CORPUS_UNAVAILABLE_LABEL,
     DEFAULT_PHASE,
@@ -282,7 +283,7 @@ class TestAppMultazamIntegration(unittest.TestCase):
             self.assertIn(MODE_DISPLAY_LABELS["rag"], info_md)
             self.assertIn(MODE_DISPLAY_LABELS["baseline"], info_md)
             self.assertIn("Bersihkan Riwayat Chat", info_st.buttons_rendered)
-            self.assertIn("← Kembali ke Chat", info_st.buttons_rendered)
+            self.assertIn(APPLY_MODE_BUTTON_LABEL, info_st.buttons_rendered)
 
     def test_app_baseline_mode_runs_without_corpus_using_multazam_history_pattern(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -867,6 +868,69 @@ class TestAppMultazamIntegration(unittest.TestCase):
         rerun_slots = fake_st.empty_slots[slots_before:]
         self.assertEqual(len(rerun_slots), 4)
         self.assertTrue(all(s["empty_calls"] == 1 and s["container_calls"] == 0 for s in rerun_slots))
+
+    def test_apptest_dialog_mode_switch_rag_baseline_persists_and_survives_x_close(self) -> None:
+        from streamlit.testing.v1 import AppTest
+
+        app_path = str(Path(__file__).resolve().parent.parent / "app.py")
+        at = AppTest.from_file(app_path, default_timeout=15).run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["active_mode"], "rag")
+        self.assertEqual(at.session_state["sb_mode_sidebar"], "rag")
+        self.assertEqual(at.session_state["sb_mode_topbar"], "rag")
+
+        # 1. Buka dialog -> pilih "baseline" -> klik "Terapkan & Kembali" -> bertahan di seluruh kunci & rerun berikutnya
+        at.button(key="sb_info_btn").click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.button(key="sb_apply_mode_dialog").label, APPLY_MODE_BUTTON_LABEL)
+        at.radio(key="sb_mode_dialog").set_value("baseline")
+        at.button(key="sb_apply_mode_dialog").click().run()
+        self.assertFalse(at.exception)
+
+        for key_name in ("active_mode", "sb_mode_topbar", "sb_mode_sidebar", "sb_mode_dialog"):
+            self.assertEqual(at.session_state[key_name], "baseline", msg=f"Gagal sinkron: {key_name}")
+        rendered_md = "\n".join(m.value for m in at.markdown)
+        self.assertIn("mobile-mode-pill ai", rendered_md)
+        self.assertIn(BASELINE_INFO_STRIP, rendered_md)
+
+        # Rerun lanjutan TIDAK boleh kembali ke RAG
+        at.run()
+        self.assertFalse(at.exception)
+        for key_name in ("active_mode", "sb_mode_topbar", "sb_mode_sidebar", "sb_mode_dialog"):
+            self.assertEqual(at.session_state[key_name], "baseline")
+
+        # Chat berikutnya (prediksi yang dibypass SafetyGuard tanpa API call) berjalan dalam mode baseline
+        at.chat_input[0].set_value("Apakah besok Jakarta akan banjir?")
+        at.run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["active_mode"], "baseline")
+        chat_meta = at.session_state["chat_meta"]
+        last_meta = chat_meta[max(chat_meta.keys())]
+        self.assertEqual(last_meta["mode"], "baseline")
+        self.assertIn("Mode Baseline", extract_message_text(at.session_state["chat_history"][-1]))
+
+        # 2. Switch balik "baseline" -> "rag" melalui dialog + "Terapkan & Kembali"
+        at.button(key="sb_info_btn").click().run()
+        self.assertFalse(at.exception)
+        at.radio(key="sb_mode_dialog").set_value("rag")
+        at.button(key="sb_apply_mode_dialog").click().run()
+        self.assertFalse(at.exception)
+        for key_name in ("active_mode", "sb_mode_topbar", "sb_mode_sidebar", "sb_mode_dialog"):
+            self.assertEqual(at.session_state[key_name], "rag")
+        at.run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["active_mode"], "rag")
+
+        # 3. Simulasi tutup via X setelah ganti radio di dialog (tanpa klik "Terapkan & Kembali")
+        at.button(key="sb_info_btn").click().run()
+        self.assertFalse(at.exception)
+        at.radio(key="sb_mode_dialog").set_value("baseline").run()
+        self.assertFalse(at.exception)
+        # Tutup dialog & rerun lanjutan: _pending_mode_sync tetap menerapkan "baseline" secara atomik
+        at.run()
+        self.assertFalse(at.exception)
+        for key_name in ("active_mode", "sb_mode_topbar", "sb_mode_sidebar", "sb_mode_dialog"):
+            self.assertEqual(at.session_state[key_name], "baseline")
 
 
 if __name__ == "__main__":
