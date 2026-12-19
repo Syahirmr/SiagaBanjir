@@ -34,7 +34,6 @@
 | `data/eval/` | Dataset uji 30 soal (`eval_dataset_v1.json`), ground truth `v1.0-frozen`, log eksperimen & audit |
 | `scripts/` | Skrip utilitas build korpus, eksperimen 30 soal, regresi safety `EV-50`, dan runner AI Judge |
 | `tests/` | Suite pengujian unit, integrasi Streamlit `AppTest`, keamanan, safety `EV-50`, dan multi-turn |
-| `docs/` | Dokumentasi arsitektur, PRD, protokol evaluasi, data dictionary, dan pelacakan progres (`TODO.md`) |
 
 ---
 
