@@ -1,9 +1,9 @@
-# SiagaBanjir
+﻿# SiagaBanjir
 
 **Chatbot Edukasi Kesiapsiagaan Banjir Indonesia berbasis LLM & Retrieval-Augmented Generation (RAG)**  
 *Tugas Besar Sains Data — Semester 7* | **Tim:** Syahir Mohamad Ramdhan & Ramadan
 
-> **Demo Live:** [Link Streamlit Cloud — diisi setelah deploy]
+> **Demo Live:** https://ta-siagabanjir.streamlit.app/
 
 ---
 
